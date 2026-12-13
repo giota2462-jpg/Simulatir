@@ -1,0 +1,41 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: unzip -o ShitSimulator.zip -d .
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install deps and add Android
+        working-directory: ShitSimulator
+        run: |
+          npm install
+          npx cap add android
+          bash scripts/patch-android.sh
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: ShitSimulator/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShitSimulator-apk
+          path: ShitSimulator/android/app/build/outputs/apk/debug/app-debug.apk
